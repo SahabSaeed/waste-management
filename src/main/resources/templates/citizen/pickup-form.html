@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Request a Pickup</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-dark bg-success">
+    <div class="container">
+        <span class="navbar-brand">Waste Management System</span>
+        <a th:href="@{/citizen/dashboard}" class="btn btn-outline-light btn-sm">Back to dashboard</a>
+    </div>
+</nav>
+<div class="container mt-4 mb-5" style="max-width: 640px;">
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Request a Pickup</h5>
+            <form th:action="@{/citizen/pickup}" th:object="${pickupRequestForm}" method="post">
+                <div class="mb-3">
+                    <label class="form-label">Waste type</label>
+                    <select th:field="*{wasteType}" class="form-select">
+                        <option value="">-- Select waste type --</option>
+                        <option th:each="t : ${wasteTypes}" th:value="${t.name()}" th:text="${t.displayName}"></option>
+                    </select>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('wasteType')}" th:errors="*{wasteType}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Pickup date</label>
+                    <input type="date" th:field="*{scheduledDate}" class="form-control">
+                    <div class="text-danger small" th:if="${#fields.hasErrors('scheduledDate')}" th:errors="*{scheduledDate}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Time slot</label>
+                    <select th:field="*{timeSlot}" class="form-select">
+                        <option value="">-- Select time slot --</option>
+                        <option th:each="s : ${timeSlots}" th:value="${s.name()}" th:text="${s.displayName}"></option>
+                    </select>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('timeSlot')}" th:errors="*{timeSlot}"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Pickup area</label>
+                    <select th:field="*{areaId}" class="form-select">
+                        <option value="">-- Select the area --</option>
+                        <option th:each="a : ${areas}" th:value="${a.id}" th:text="${a.fullName}"></option>
+                    </select>
+                    <div class="form-text">Your request goes to the collectors of this area.</div>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('areaId')}" th:errors="*{areaId}"></div>
+                </div>
+
+                <label class="form-label">Pickup location</label>
+                <p class="text-muted small mb-2">Search for your street or area, then click the map to drop a pin exactly at your home. The collector sees this pin.</p>
+                <div class="input-group mb-2">
+                    <input type="text" id="placeSearch" class="form-control"
+                           placeholder="Search a place in Pakistan, e.g. Adiala Road Rawalpindi">
+                    <button type="button" id="searchBtn" class="btn btn-success">Search</button>
+                </div>
+                <div class="form-check mb-2" th:if="${userCity != null}">
+                <input class="form-check-input" type="checkbox" id="cityBias" th:attr="data-city=${userCity}" checked>
+                <label class="form-check-label" for="cityBias">Search only in my city (<span th:text="${userCity}">City</span>)</label>
+            </div>
+            <div id="searchResults" class="list-group mb-2"></div>
+                <div id="map" style="height: 300px;" class="mb-2 rounded border"></div>
+                <button type="button" id="locateBtn" class="btn btn-outline-secondary btn-sm mb-3">Use my current location</button>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label">Latitude</label>
+                        <input type="number" step="any" th:field="*{latitude}" class="form-control">
+                        <div class="text-danger small" th:if="${#fields.hasErrors('latitude')}" th:errors="*{latitude}"></div>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Longitude</label>
+                        <input type="number" step="any" th:field="*{longitude}" class="form-control">
+                        <div class="text-danger small" th:if="${#fields.hasErrors('longitude')}" th:errors="*{longitude}"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">House / street details</label>
+                    <input type="text" th:field="*{address}" class="form-control" placeholder="House no., street, landmark">
+                    <div class="text-danger small" th:if="${#fields.hasErrors('address')}" th:errors="*{address}"></div>
+                </div>
+                <button type="submit" class="btn btn-success w-100">Submit request</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+    (function () {
+        var latInput = document.getElementById('latitude');
+        var lngInput = document.getElementById('longitude');
+        var searchInput = document.getElementById('placeSearch');
+        var resultsBox = document.getElementById('searchResults');
+
+        var map = L.map('map').setView([30.3753, 69.3451], 5);
+
+        // Street map with mostly English labels (Esri), plus plain OpenStreetMap as an alternative.
+        var esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            attribution: 'Tiles &copy; Esri'
+        });
+        var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        });
+        esri.addTo(map);
+        L.control.layers({ 'Street map (English labels)': esri, 'OpenStreetMap': osm }).addTo(map);
+
+        var marker = null;
+        function setPoint(lat, lng) {
+            if (marker === null) {
+                marker = L.marker([lat, lng]).addTo(map);
+            } else {
+                marker.setLatLng([lat, lng]);
+            }
+            latInput.value = lat.toFixed(6);
+            lngInput.value = lng.toFixed(6);
+        }
+
+        map.on('click', function (e) {
+            setPoint(e.latlng.lat, e.latlng.lng);
+        });
+
+        if (latInput.value && lngInput.value) {
+            var lat = parseFloat(latInput.value);
+            var lng = parseFloat(lngInput.value);
+            if (!isNaN(lat) && !isNaN(lng)) {
+                setPoint(lat, lng);
+                map.setView([lat, lng], 15);
+            }
+        }
+
+        function showMessage(text) {
+            resultsBox.innerHTML = '';
+            var item = document.createElement('div');
+            item.className = 'list-group-item text-muted';
+            item.textContent = text;
+            resultsBox.appendChild(item);
+        }
+
+        function searchPlace() {
+            var query = searchInput.value.trim();
+            if (!query) {
+                return;
+            }
+            var cityBox = document.getElementById('cityBias');
+            if (cityBox && cityBox.checked) {
+                query = query + ', ' + cityBox.getAttribute('data-city');
+            }
+            showMessage('Searching...');
+            var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6'
+                + '&countrycodes=pk&accept-language=en&q=' + encodeURIComponent(query);
+            fetch(url)
+                .then(function (response) { return response.json(); })
+                .then(function (places) {
+                    resultsBox.innerHTML = '';
+                    if (!places.length) {
+                        showMessage('No place found. Try a different spelling or click on the map.');
+                        return;
+                    }
+                    places.forEach(function (place) {
+                        var button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = 'list-group-item list-group-item-action';
+                        button.textContent = place.display_name;
+                        button.addEventListener('click', function () {
+                            var plat = parseFloat(place.lat);
+                            var plon = parseFloat(place.lon);
+                            setPoint(plat, plon);
+                            map.setView([plat, plon], 17);
+                            resultsBox.innerHTML = '';
+                        });
+                        resultsBox.appendChild(button);
+                    });
+                })
+                .catch(function () {
+                    showMessage('Search failed. Please try again or click on the map.');
+                });
+        }
+
+        document.getElementById('searchBtn').addEventListener('click', searchPlace);
+        searchInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchPlace();
+            }
+        });
+
+        document.getElementById('locateBtn').addEventListener('click', function () {
+            if (!navigator.geolocation) {
+                alert('Your browser does not support location access. Please click on the map.');
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(function (pos) {
+                setPoint(pos.coords.latitude, pos.coords.longitude);
+                map.setView([pos.coords.latitude, pos.coords.longitude], 16);
+            }, function () {
+                alert('Could not get your location. Please click on the map instead.');
+            });
+        });
+    })();
+</script>
+</body>
+</html>

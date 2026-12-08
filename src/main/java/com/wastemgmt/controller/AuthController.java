@@ -31,7 +31,7 @@ public class AuthController {
     @GetMapping("/register")
     public String showRegisterForm(Model model) {
         model.addAttribute("registrationForm", new RegistrationForm());
-        model.addAttribute("areas", areaService.findAll());
+        addLocations(model);
         return "register";
     }
 
@@ -49,7 +49,12 @@ public class AuthController {
                 result.reject("registration.invalid", e.getMessage());
             }
         }
-        model.addAttribute("areas", areaService.findAll());
+        addLocations(model);
         return "register";
+    }
+
+    private void addLocations(Model model) {
+        model.addAttribute("cities", areaService.findAllCities());
+        model.addAttribute("areas", areaService.findAll());
     }
 }

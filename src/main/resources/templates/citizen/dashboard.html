@@ -15,15 +15,65 @@
         </form>
     </div>
 </nav>
-<div class="container mt-4">
-    <h4>Welcome, <span th:text="${user.fullName}">Name</span></h4>
-    <p class="text-muted">
-        Role: Citizen |
-        Area: <span th:text="${user.area != null} ? ${user.area.name} : 'All areas'">Area</span>
-    </p>
-    <div class="row g-3 mt-2">
-        <div class="col-md-6"><div class="card"><div class="card-body"><h6>Request a Pickup</h6><p class="text-muted mb-0">Coming soon</p></div></div></div>
-        <div class="col-md-6"><div class="card"><div class="card-body"><h6>My Requests and Rewards</h6><p class="text-muted mb-0">Coming soon</p></div></div></div>
+<div class="container mt-4 mb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div>
+            <h4>Welcome, <span th:text="${user.fullName}">Name</span></h4>
+            <p class="text-muted">Role: Citizen | Area: <span th:text="${user.area != null} ? ${user.area.fullName} : '-'">Area</span></p>
+        </div>
+        <a th:href="@{/citizen/rewards}" class="btn btn-warning">
+            Reward points: <strong th:text="${points}">0</strong>
+        </a>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a th:href="@{/citizen/pickup/new}" class="btn btn-success">+ Request a Pickup</a>
+        <a th:href="@{/guide}" class="btn btn-outline-success">Classification Guide</a>
+        <a th:href="@{/energy}" class="btn btn-outline-primary">Energy Dashboard</a>
+        <a th:href="@{/citizen/reports/new}" class="btn btn-outline-danger">Report Illegal Dumping</a>
+        <a th:href="@{/citizen/reports}" class="btn btn-outline-secondary">My Dumping Reports</a>
+    </div>
+
+    <h5 class="mb-3">My Pickup Requests</h5>
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-striped mb-0">
+                <thead>
+                <tr>
+                    <th>Pickup date</th>
+                    <th>Waste type</th>
+                    <th>Time slot</th>
+                    <th>Address</th>
+                    <th>Area</th>
+                    <th>Status</th>
+                    <th>Collector</th>
+                    <th>Weight</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${requests}">
+                    <td th:text="${r.scheduledDate}">2026-12-10</td>
+                    <td th:text="${r.wasteType.displayName}">Plastic</td>
+                    <td th:text="${r.timeSlot.displayName}">Morning</td>
+                    <td th:text="${r.address}">Address</td>
+                    <td th:text="${r.area.fullName}">Area</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${r.status.name() == 'PENDING'} ? 'bg-warning text-dark' : (${r.status.name() == 'ACCEPTED'} ? 'bg-primary' : 'bg-success')"
+                              th:text="${r.status}">PENDING</span>
+                    </td>
+                    <td th:text="${r.status.name() != 'PENDING' and r.assignedCollector != null} ? ${r.assignedCollector.fullName} : 'Waiting for a collector'">-</td>
+                    <td th:text="${r.weightKg != null} ? ${r.weightKg} + ' kg' : '-'">-</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(requests)}">
+                    <td colspan="8" class="text-center text-muted py-4">No requests yet. Click "Request a Pickup" to create one.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 </body>

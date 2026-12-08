@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Waste-to-Energy Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-dark bg-success">
+    <div class="container">
+        <span class="navbar-brand">Waste Management System</span>
+        <a th:href="@{/dashboard}" class="btn btn-outline-light btn-sm">Back to dashboard</a>
+    </div>
+</nav>
+<div class="container mt-4 mb-5">
+    <h4>Waste-to-Energy Potential</h4>
+    <div class="alert alert-info">
+        These figures are <strong>estimates</strong> based on the collected organic waste and the conversion factors below.
+        They are not measurements of energy actually generated.
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card shadow-sm"><div class="card-body text-center">
+                <div class="text-muted">Organic waste collected</div>
+                <div class="fs-3 fw-bold"><span th:text="${#numbers.formatDecimal(total.organicKg(), 1, 1)}">0</span> kg</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card shadow-sm"><div class="card-body text-center">
+                <div class="text-muted">Biogas potential</div>
+                <div class="fs-3 fw-bold"><span th:text="${#numbers.formatDecimal(total.biogasM3(), 1, 2)}">0</span> m3</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card shadow-sm"><div class="card-body text-center">
+                <div class="text-muted">Electricity potential</div>
+                <div class="fs-3 fw-bold"><span th:text="${#numbers.formatDecimal(total.electricityKwh(), 1, 2)}">0</span> kWh</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card shadow-sm"><div class="card-body text-center">
+                <div class="text-muted">CO2 emissions avoided</div>
+                <div class="fs-3 fw-bold"><span th:text="${#numbers.formatDecimal(total.co2SavedKg(), 1, 2)}">0</span> kg</div>
+            </div></div>
+        </div>
+    </div>
+
+    <h5 class="mb-3">Month-wise estimate</h5>
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div th:if="${#lists.isEmpty(monthRows)}" class="text-muted text-center py-3">
+                No organic waste has been collected yet.
+            </div>
+            <div th:unless="${#lists.isEmpty(monthRows)}" style="max-height: 280px;">
+                <canvas id="monthChart" height="110"></canvas>
+            </div>
+        </div>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(monthRows)}">
+            <table class="table table-striped mb-0">
+                <thead>
+                <tr>
+                    <th>Month</th>
+                    <th>Organic (kg)</th>
+                    <th>Biogas (m3)</th>
+                    <th>Electricity (kWh)</th>
+                    <th>CO2 avoided (kg)</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${monthRows}">
+                    <td th:text="${r.label()}">2026-12</td>
+                    <td th:text="${#numbers.formatDecimal(r.organicKg(), 1, 1)}">0</td>
+                    <td th:text="${#numbers.formatDecimal(r.biogasM3(), 1, 2)}">0</td>
+                    <td th:text="${#numbers.formatDecimal(r.electricityKwh(), 1, 2)}">0</td>
+                    <td th:text="${#numbers.formatDecimal(r.co2SavedKg(), 1, 2)}">0</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <h5 class="mb-3">Area-wise estimate</h5>
+    <div class="card shadow-sm mb-4">
+        <div class="table-responsive">
+            <table class="table table-striped mb-0">
+                <thead>
+                <tr>
+                    <th>Area</th>
+                    <th>Organic (kg)</th>
+                    <th>Biogas (m3)</th>
+                    <th>Electricity (kWh)</th>
+                    <th>CO2 avoided (kg)</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${areaRows}">
+                    <td th:text="${r.label()}">Saddar, Rawalpindi</td>
+                    <td th:text="${#numbers.formatDecimal(r.organicKg(), 1, 1)}">0</td>
+                    <td th:text="${#numbers.formatDecimal(r.biogasM3(), 1, 2)}">0</td>
+                    <td th:text="${#numbers.formatDecimal(r.electricityKwh(), 1, 2)}">0</td>
+                    <td th:text="${#numbers.formatDecimal(r.co2SavedKg(), 1, 2)}">0</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(areaRows)}">
+                    <td colspan="5" class="text-center text-muted py-4">No organic waste has been collected yet.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <h5 class="mb-3">Assumptions used</h5>
+    <div class="card shadow-sm mb-4">
+        <div class="table-responsive">
+            <table class="table table-striped mb-0">
+                <thead>
+                <tr>
+                    <th>Factor</th>
+                    <th>Value</th>
+                    <th>Unit</th>
+                    <th>Source / note</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="f : ${factors}">
+                    <td th:text="${f.label}">Biogas yield</td>
+                    <td th:text="${f.value}">0.1</td>
+                    <td th:text="${f.unit}">m3 per kg</td>
+                    <td th:text="${f.source}">Source</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <h5 class="mb-3">Nearby biogas plants, compost units and dairy farms</h5>
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-striped mb-0">
+                <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Area</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="f : ${facilities}">
+                    <td th:text="${f.name}">Demo Biogas Plant</td>
+                    <td th:text="${f.type.displayName}">Biogas plant</td>
+                    <td th:text="${f.area.fullName}">Saddar, Rawalpindi</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(facilities)}">
+                    <td colspan="3" class="text-center text-muted py-4">No facilities are listed for your city yet.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="text-muted small mt-2">Facilities shown here are demo data for the prototype.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script th:inline="javascript">
+    (function () {
+        var canvas = document.getElementById('monthChart');
+        if (!canvas || typeof Chart === 'undefined') {
+            return;
+        }
+        var labels = /*[[${monthLabels}]]*/ [];
+        var values = /*[[${monthBiogas}]]*/ [];
+        new Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Estimated biogas (m3)',
+                    data: values,
+                    backgroundColor: 'rgba(25, 135, 84, 0.7)'
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    })();
+</script>
+</body>
+</html>

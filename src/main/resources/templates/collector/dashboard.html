@@ -15,15 +15,97 @@
         </form>
     </div>
 </nav>
-<div class="container mt-4">
+<div class="container mt-4 mb-5">
     <h4>Welcome, <span th:text="${user.fullName}">Name</span></h4>
-    <p class="text-muted">
-        Role: Collector |
-        Area: <span th:text="${user.area != null} ? ${user.area.name} : 'All areas'">Area</span>
-    </p>
-    <div class="row g-3 mt-2">
-        <div class="col-md-6"><div class="card"><div class="card-body"><h6>Assigned Requests</h6><p class="text-muted mb-0">Coming soon</p></div></div></div>
-        <div class="col-md-6"><div class="card"><div class="card-body"><h6>Completed Pickups</h6><p class="text-muted mb-0">Coming soon</p></div></div></div>
+    <p class="text-muted">Role: Collector | Area: <span th:text="${user.area != null} ? ${user.area.fullName} : '-'">Area</span></p>
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <h5 class="mb-3">Open Requests</h5>
+    <div class="card shadow-sm mb-4">
+        <div class="table-responsive">
+            <table class="table table-striped mb-0 align-middle">
+                <thead>
+                <tr>
+                    <th>Pickup date</th>
+                    <th>Citizen</th>
+                    <th>Address</th>
+                    <th>Map</th>
+                    <th>Waste type</th>
+                    <th>Time slot</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${openRequests}">
+                    <td th:text="${r.scheduledDate}">2026-12-10</td>
+                    <td th:text="${r.citizen.fullName}">Citizen</td>
+                    <td th:text="${r.address}">Address</td>
+                    <td>
+                        <a th:if="${r.latitude != null}"
+                           th:href="'https://www.openstreetmap.org/#map=18/' + ${r.latitude} + '/' + ${r.longitude}"
+                           target="_blank" rel="noopener">Open map</a>
+                        <span th:if="${r.latitude == null}" class="text-muted">-</span>
+                    </td>
+                    <td th:text="${r.wasteType.displayName}">Plastic</td>
+                    <td th:text="${r.timeSlot.displayName}">Morning</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${r.status.name() == 'PENDING'} ? 'bg-warning text-dark' : 'bg-primary'"
+                              th:text="${r.status}">PENDING</span>
+                        <span th:if="${r.status.name() == 'PENDING' and r.assignedCollector != null and r.assignedCollector.id == user.id}"
+                              class="badge bg-info text-dark ms-1">Suggested for you</span>
+                    </td>
+                    <td>
+                        <form th:if="${r.status.name() == 'PENDING'}"
+                              th:action="@{/collector/requests/{id}/accept(id=${r.id})}" method="post">
+                            <button type="submit" class="btn btn-sm btn-primary">Accept</button>
+                        </form>
+                        <form th:if="${r.status.name() == 'ACCEPTED'}"
+                              th:action="@{/collector/requests/{id}/complete(id=${r.id})}" method="post"
+                              class="d-flex gap-1">
+                            <input type="number" name="weightKg" step="0.1" min="0.1"
+                                   class="form-control form-control-sm" style="width: 90px;"
+                                   placeholder="kg" required>
+                            <button type="submit" class="btn btn-sm btn-success">Collected</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(openRequests)}">
+                    <td colspan="8" class="text-center text-muted py-4">No open requests right now.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <h5 class="mb-3">Completed Pickups</h5>
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-striped mb-0">
+                <thead>
+                <tr>
+                    <th>Collected on</th>
+                    <th>Citizen</th>
+                    <th>Waste type</th>
+                    <th>Weight</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${completedRequests}">
+                    <td th:text="${r.completedAt.toLocalDate()}">2026-12-10</td>
+                    <td th:text="${r.citizen.fullName}">Citizen</td>
+                    <td th:text="${r.wasteType.displayName}">Plastic</td>
+                    <td th:text="${r.weightKg} + ' kg'">5 kg</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(completedRequests)}">
+                    <td colspan="4" class="text-center text-muted py-4">Nothing collected yet.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 </body>

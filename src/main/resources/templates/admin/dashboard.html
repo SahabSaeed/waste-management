@@ -15,15 +15,113 @@
         </form>
     </div>
 </nav>
-<div class="container mt-4">
-    <h4>Welcome, <span th:text="${user.fullName}">Name</span></h4>
-    <p class="text-muted">
-        Role: Admin |
-        Area: <span th:text="${user.area != null} ? ${user.area.name} : 'All areas'">Area</span>
-    </p>
-    <div class="row g-3 mt-2">
-        <div class="col-md-6"><div class="card"><div class="card-body"><h6>Analytics and Reports</h6><p class="text-muted mb-0">Coming soon</p></div></div></div>
-        <div class="col-md-6"><div class="card"><div class="card-body"><h6>Dumping Reports and Areas</h6><p class="text-muted mb-0">Coming soon</p></div></div></div>
+<div class="container mt-4 mb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+            <h4>Welcome, <span th:text="${user.fullName}">Name</span></h4>
+            <p class="text-muted mb-0">Role: Admin</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a th:href="@{/admin/reports}" class="btn btn-success">Dumping Reports</a>
+            <a th:href="@{/energy}" class="btn btn-outline-primary">Energy Dashboard</a>
+            <a th:href="@{/admin/factors}" class="btn btn-outline-secondary">Energy Factors</a>
+            <a th:href="@{/admin/reports/export.csv}" class="btn btn-outline-success">Export reports (CSV)</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm"><div class="card-body text-center">
+                <div class="text-muted">Total pickup requests</div>
+                <div class="fs-2 fw-bold" th:text="${totalPickups}">0</div>
+            </div></div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm"><div class="card-body text-center">
+                <div class="text-muted">Collected pickups</div>
+                <div class="fs-2 fw-bold" th:text="${collectedPickups}">0</div>
+            </div></div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm"><div class="card-body text-center">
+                <div class="text-muted">Total waste collected</div>
+                <div class="fs-2 fw-bold"><span th:text="${#numbers.formatDecimal(totalKg, 1, 1)}">0</span> kg</div>
+            </div></div>
+        </div>
+    </div>
+
+    <h5 class="mb-3">City-wise waste volume</h5>
+    <div class="card shadow-sm mb-4">
+        <div class="table-responsive">
+            <table class="table table-striped mb-0">
+                <thead>
+                <tr>
+                    <th>City</th>
+                    <th>Total (kg)</th>
+                    <th>Organic (kg)</th>
+                    <th>Recyclable (kg)</th>
+                    <th>Recyclable share</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${cityVolumes}">
+                    <td th:text="${row.city()}">Karachi</td>
+                    <td th:text="${#numbers.formatDecimal(row.totalKg(), 1, 1)}">0</td>
+                    <td th:text="${#numbers.formatDecimal(row.organicKg(), 1, 1)}">0</td>
+                    <td th:text="${#numbers.formatDecimal(row.recyclableKg(), 1, 1)}">0</td>
+                    <td>
+                        <div class="progress" style="height: 20px; min-width: 120px;">
+                            <div class="progress-bar bg-success" role="progressbar"
+                                 th:style="'width: ' + ${#numbers.formatDecimal(row.recyclablePercent(), 1, 0)} + '%'"
+                                 th:text="${#numbers.formatDecimal(row.recyclablePercent(), 1, 0)} + '%'">0%</div>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <h5 class="mb-3">Area-wise waste volume</h5>
+    <div class="card shadow-sm mb-2">
+        <div class="table-responsive">
+            <table class="table table-striped mb-0">
+                <thead>
+                <tr>
+                    <th>City</th>
+                    <th>Area</th>
+                    <th>Total (kg)</th>
+                    <th>Organic (kg)</th>
+                    <th>Recyclable (kg)</th>
+                    <th>Recyclable share</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${areaVolumes}">
+                    <td th:text="${row.city()}">Karachi</td>
+                    <td th:text="${row.area()}">Saddar</td>
+                    <td th:text="${#numbers.formatDecimal(row.totalKg(), 1, 1)}">0</td>
+                    <td th:text="${#numbers.formatDecimal(row.organicKg(), 1, 1)}">0</td>
+                    <td th:text="${#numbers.formatDecimal(row.recyclableKg(), 1, 1)}">0</td>
+                    <td th:text="${#numbers.formatDecimal(row.recyclablePercent(), 1, 0)} + '%'">0%</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(areaVolumes)}">
+                    <td colspan="6" class="text-center text-muted py-4">No collected pickups yet.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="text-muted small">Recyclable share = plastic, paper, glass and e-waste weight divided by total collected weight. Only pickups marked as collected are counted, and only areas with collected waste are listed.</p>
+
+    <h5 class="mb-3 mt-4">Dumping report status</h5>
+    <div class="row g-3">
+        <div class="col-6 col-md-3" th:each="e : ${reportCounts}">
+            <div class="card shadow-sm"><div class="card-body text-center">
+                <div class="text-muted" th:text="${e.key.displayName}">Pending</div>
+                <div class="fs-3 fw-bold" th:text="${e.value}">0</div>
+            </div></div>
+        </div>
     </div>
 </div>
 </body>
